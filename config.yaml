@@ -1,0 +1,13 @@
+locations:
+  - lat: 50.84
+    lon: 4.46
+    name: Brussels
+  - lat: 52.37
+    lon: 4.89
+    name: Amsterdam
+
+# Port for Prometheus metrics endpoint
+port: 9090
+
+# Scrape interval in seconds
+scrape_interval: 300
