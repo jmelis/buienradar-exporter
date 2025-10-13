@@ -138,15 +138,18 @@ def scrape_all_locations(locations: List[Dict]) -> None:
 def main():
     """Main function"""
     config_path = sys.argv[1] if len(sys.argv) > 1 else '/config/config.yaml'
+    locations_path = '/config/locations/config.yaml'
 
     config = load_config(config_path)
-
     port = config.get('port', 9090)
     scrape_interval = config.get('scrape_interval', 300)
-    locations = config.get('locations', [])
+
+    # Load locations from separate file
+    locations_config = load_config(locations_path)
+    locations = locations_config.get('locations', [])
 
     if not locations:
-        logger.error("No locations configured")
+        logger.error("No locations configured in locations config file")
         sys.exit(1)
 
     logger.info(f"Starting Buienradar exporter on port {port}")
