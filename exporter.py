@@ -45,6 +45,9 @@ scrape_errors_total = Counter(
     ['lat', 'lon', 'name']
 )
 
+# Track locations that are permanently disabled (outside NL/BE)
+permanently_failed_locations = set()
+
 
 def load_config(config_path: str) -> Dict:
     """Load configuration from YAML file"""
@@ -77,6 +80,16 @@ def scrape_location(lat: float, lon: float, name: str = "") -> None:
     try:
         logger.info(f"Scraping data for {name} ({lat}, {lon})")
         response = requests.get(url, timeout=10)
+
+        # Check for "location outside NL/BE" error before raising status
+        if response.status_code == 404 and "location must be inside the Netherlands or Belgium" in response.text:
+            location_key = (lat, lon)
+            permanently_failed_locations.add(location_key)
+            logger.error(f"Location {name} ({lat}, {lon}) is outside Netherlands/Belgium - permanently disabling")
+            scrape_success.labels(lat=str(lat), lon=str(lon), name=name).set(0)
+            scrape_errors_total.labels(lat=str(lat), lon=str(lon), name=name).inc()
+            return
+
         response.raise_for_status()
 
         lines = response.text.strip().split('\n')
@@ -132,6 +145,13 @@ def scrape_all_locations(locations: List[Dict]) -> None:
         lat = location['lat']
         lon = location['lon']
         name = location.get('name', f"{lat},{lon}")
+
+        # Skip permanently failed locations
+        location_key = (lat, lon)
+        if location_key in permanently_failed_locations:
+            logger.debug(f"Skipping permanently failed location {name} ({lat}, {lon})")
+            continue
+
         scrape_location(lat, lon, name)
 
 
